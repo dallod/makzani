@@ -1,0 +1,175 @@
+/* ==========================================================================
+   mobile.css — طبقة الهاتف (390px وما حولها)
+   تُحمَّل بعد app.css. الهدف: أن يكون عرض التخطيط = عرض الشاشة تماماً،
+   فلا يصغّر المتصفح الصفحة كلها لأن عنصراً واحداً فاض عن العرض.
+   ========================================================================== */
+
+/* منع أي فيض أفقي بلا تحويل الصفحة إلى حاوية تمرير:
+   clip لا يُنشئ scroll container (بخلاف hidden)، فيبقى تمرير المستند طبيعياً
+   ويعمل window.scrollTo عند تغيير الشاشة. */
+@media (max-width: 720px) {
+  html, body { height: auto; min-height: 100%; max-width: 100%; overflow-x: clip; }
+}
+
+@media (max-width: 720px) {
+  /* ---------- الشريط العلوي ---------- */
+  .topbar { padding: 0 10px; gap: 6px; min-width: 0; }
+  .topbar__title { flex: 1 1 auto; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar__actions { gap: 2px; flex: none; }
+  /* شارة الاتصال: نقطة فقط، النص يأكل العرض */
+  /* شارة الاتصال لا تضيف معلومة على الهاتف: تُخفى لتوفير العرض */
+  .conn-status { display: none; }
+  .icon-btn { width: 42px; height: 42px; }
+
+  .main { padding: 10px; padding-bottom: 210px; }
+  /* شريط الحفظ مايتغطاش بالشريط السفلي */
+  .form-actions {
+    position: sticky; bottom: 78px; z-index: 20;
+    background: var(--bg, #fff);
+    margin-inline: -10px; padding: 10px;
+    box-shadow: 0 -6px 16px rgba(16, 24, 40, .08);
+  }
+  /* شبكة عمود واحد: امنع أي عنصر من تكبير العمود فوق عرض الشاشة */
+  .main > .stack, .main .stack > * { min-width: 0; max-width: 100%; }
+  .product-grid, .product-card, .pcard, .line, .issue__cust { min-width: 0; }
+
+  /* ---------- مؤشرات مختصرة: شبكة 2×2 بدل عمود طويل ---------- */
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi { padding: 12px; border-radius: 14px; }
+  .kpi__label { font-size: 11.5px; margin-bottom: 4px; }
+  .kpi__value { font-size: 19px; letter-spacing: -.3px; }
+  .kpi__unit { font-size: 11px; }
+  .kpi__link { font-size: 11px; margin-top: 6px; }
+
+  .page__head { flex-wrap: wrap; gap: 8px; }
+  .page__actions { display: grid; grid-auto-flow: column; gap: 6px; }
+  .page__actions .btn { padding: 0 12px; }
+  .page__actions .btn span { font-size: 12.5px; }
+
+  /* ---------- بطاقات الأصناف (بديل الجدول على الهاتف) ---------- */
+  .plist { display: grid; gap: 8px; }
+  .pgroup { display: grid; gap: 8px; margin-bottom: 4px; }
+  .pgroup__head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 2px 2px; font-size: 13px; font-weight: 700; color: var(--text-2);
+  }
+  .pgroup__dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .pgroup__count { margin-inline-start: auto; font-size: 11.5px; font-weight: 600; color: var(--text-3); }
+
+  .pcard {
+    display: grid; grid-template-columns: 1fr auto; gap: 4px 10px;
+    padding: 12px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; box-shadow: var(--shadow-1);
+  }
+  .pcard__name { font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .pcard__sku { font-size: 11px; color: var(--text-3); }
+  .pcard__meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .pcard__qty { font-size: 12.5px; color: var(--text-2); font-weight: 600; }
+  .pcard__acts { display: flex; gap: 4px; align-items: center; }
+  .pcard__btn {
+    width: 44px; height: 44px; display: grid; place-items: center;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text-2);
+  }
+  .pcard__btn--danger { color: var(--red); }
+  .pcard__btn .icon { width: 18px; height: 18px; }
+
+  /* ---------- شريط التصنيفات ---------- */
+  .catbar { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 6px; }
+  .catbar::-webkit-scrollbar { display: none; }
+  .catbar__chip {
+    flex: none; height: 44px; padding: 0 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+    font: inherit; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .catbar__chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .catbar__chip--manage { color: var(--teal); border-style: dashed; }
+  .catbar__count { font-size: 11px; opacity: .75; }
+
+  /* ---------- صفوف إدارة التصنيفات ---------- */
+  .catrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--divider); }
+  .catrow__dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .catrow__name { font-size: 14px; font-weight: 600; }
+  .catrow__count { font-size: 11.5px; color: var(--text-3); }
+  .catrow__acts { margin-inline-start: auto; display: flex; gap: 4px; }
+
+  /* ---------- شاشة الصرف ---------- */
+  .issue__cust {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 12px 14px; min-height: 56px; text-align: start;
+    background: var(--surface); border: 1px dashed var(--border-strong); border-radius: 14px;
+  }
+  .issue__cust--set { border-style: solid; border-color: var(--teal); background: var(--teal-soft, #E6F7F4); }
+  .issue__cust-label { font-size: 11.5px; color: var(--text-3); }
+  .issue__cust-name { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .issue__cust > div { min-width: 0; }
+  .issue__cust .icon-chev { margin-inline-start: auto; color: var(--text-3); }
+
+  .line {
+    display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center;
+    padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  }
+  .line__name { font-size: 13.5px; font-weight: 600; }
+  .line__sub { font-size: 11px; color: var(--text-3); }
+  .line__ctrl { display: flex; align-items: center; gap: 6px; }
+  .stepbtn {
+    width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface-2); display: grid; place-items: center; color: var(--text);
+  }
+  .stepbtn--primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .stepbtn .icon { width: 18px; height: 18px; }
+  .line__value { font-size: 12.5px; font-weight: 700; color: var(--blue); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .line__noprice { font-size: 11px; font-weight: 600; color: var(--text-3); }
+  .line__conv { font-size: 11px; font-weight: 700; color: var(--teal); margin-top: 2px; }
+  .unit-label { font-size: 12px; color: var(--text-3); align-self: center; padding-inline-end: 2px; }
+  .stmt__balhint { font-size: 9.5px; font-weight: 600; color: var(--text-3); text-align: center; margin-top: 1px; }
+  .line__qty { min-width: 34px; text-align: center; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .section-title { font-size: 13px; font-weight: 700; color: var(--text-2); margin: 2px 2px 6px; }
+
+  /* شريط سفلي ثابت فوق شريط التنقل */
+  .cart-bar { bottom: 68px; }
+  .cart-bar--green { background: #0F766E; }
+  .cart-bar--amber { background: #B45309; }
+  /* مساحة سفلية بعد آخر عنصر حتى لا يغطي الشريط الثابت محتوى */
+  .bar-spacer { height: 92px; }
+  .cart-bar .btn { min-height: 44px; }
+}
+
+/* الشاشات الأصغر من 380px: عمود واحد في الشبكة */
+@media (max-width: 360px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- كشف حساب العميل ---------- */
+@media (max-width: 720px) {
+  .stmt__filter { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stmt__sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stmt__sum {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 8px; display: grid; gap: 2px; text-align: center;
+  }
+  .stmt__sum-label { font-size: 11px; color: var(--text-3); }
+  .stmt__sum-value { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .stmt__row {
+    display: grid; grid-template-columns: 62px 1fr auto; gap: 8px; align-items: center;
+    padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .stmt__row--opening { background: var(--surface-2); border-style: dashed; }
+  .stmt__date { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .stmt__main { min-width: 0; }
+  .stmt__name { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+  .stmt__meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; flex-wrap: wrap; }
+  .stmt__qty { font-size: 11.5px; color: var(--text-2); font-weight: 600; }
+  .stmt__bal {
+    font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
+    min-width: 34px; text-align: center;
+  }
+}
+
+/* كود الصنف جنب الاسم */
+.product-card__code { font-size: 11px; color: var(--muted, #667085); direction: ltr; text-align: right; margin-top: 2px; }
+.line__code {
+  font-size: 11px; color: var(--muted, #667085); direction: ltr;
+  margin-inline-start: 6px; background: #F2F4F7; border-radius: 6px; padding: 1px 6px;
+}
