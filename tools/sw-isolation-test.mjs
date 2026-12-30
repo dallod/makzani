@@ -15,6 +15,10 @@ try {
     await other.put(new Request('./other-app.json'), new Response('{"app":"tawzee"}'));
     const oldMine = await caches.open('makzani-app-v0-old');
     await oldMine.put(new Request('./old.json'), new Response('{"old":true}'));
+    for (const legacy of ['makzani-v1-shell', 'makzani-v2-shell', 'makzani-v3-shell', 'sales-v1-shell']) {
+      const c = await caches.open(legacy);
+      await c.put(new Request('./legacy.json'), new Response('{"legacy":true}'));
+    }
     return JSON.stringify(await caches.keys());
   })()`);
   console.log('caches before:', seeded);
@@ -40,6 +44,8 @@ try {
   const res = JSON.parse(after);
   console.log('after activate:', JSON.stringify(res));
 
+  const legacyGone = ['makzani-v1-shell','makzani-v2-shell','makzani-v3-shell','sales-v1-shell'].every((n) => !res.caches.includes(n));
+  console.log('legacy caches deleted:', legacyGone);
   const otherKept = res.caches.includes('makzani-tawzee-v1');
   const oldGone = !res.caches.includes('makzani-app-v0-old');
   const currentKept = res.caches.some((name) => name.startsWith('makzani-app-v4'));

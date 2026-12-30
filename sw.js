@@ -107,13 +107,28 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    // نمسح كاشات هذا التطبيق فقط. البادئة خاصة به ولا تتقاطع مع أي تطبيق آخر
-    // على نفس الدومين (مثل makzani-tawzee-v1) — لا تستخدم فلتراً عاماً هنا أبداً.
+    // نمسح كاشات هذا التطبيق فقط. البادئة الخاصة به هي makzani-app- ولا تتقاطع
+    // مع أي تطبيق آخر على نفس الدومين (مثل makzani-tawzee-v1).
     const names = await caches.keys();
     await Promise.all(
       names
         .filter((name) => name.startsWith('makzani-app-') && name !== PRECACHE)
         .map((name) => caches.delete(name))
+    );
+
+    // تنظيف مرة واحدة بالاسم الصريح لكاشات الإصدارات القديمة (makzani-v1/v2/v3)
+    // وكاشات النسخة الأولى من المشروع (sales-*). أسماء صريحة لا فلاتر بادئة،
+    // حتى لا يُمسّ كاش أي تطبيق آخر على نفس الدومين. تكرارها غير مؤذٍ.
+    const LEGACY_CACHES = [
+      'makzani-v1-shell',
+      'makzani-v2-shell',
+      'makzani-v3-shell',
+      'sales-v1-shell',
+      'sales-v2-shell',
+      'sales-v3-shell',
+    ];
+    await Promise.all(
+      LEGACY_CACHES.filter((name) => names.includes(name)).map((name) => caches.delete(name))
     );
 
     if (self.registration.navigationPreload) {
