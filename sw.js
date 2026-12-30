@@ -11,7 +11,7 @@
  *  - الأصول: Cache First — الأصول مُصدَّرة مع الكاش، وأي تغيير يعني إصداراً جديداً.
  */
 
-const CACHE_VERSION = 'makzani-v3';
+const CACHE_VERSION = 'makzani-app-v4';
 const PRECACHE = `${CACHE_VERSION}-shell`;
 
 const SHELL_ASSETS = [
@@ -107,10 +107,12 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
+    // نمسح كاشات هذا التطبيق فقط. البادئة خاصة به ولا تتقاطع مع أي تطبيق آخر
+    // على نفس الدومين (مثل makzani-tawzee-v1) — لا تستخدم فلتراً عاماً هنا أبداً.
     const names = await caches.keys();
     await Promise.all(
       names
-        .filter((name) => (name.startsWith('makzani-') || name.startsWith('sales-')) && name !== PRECACHE)
+        .filter((name) => name.startsWith('makzani-app-') && name !== PRECACHE)
         .map((name) => caches.delete(name))
     );
 
