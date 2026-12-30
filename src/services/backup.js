@@ -344,7 +344,7 @@ export function backupReminderDue(settingsValue) {
   if (backupReminder === 'off') return null;
 
   if (!lastBackupAt) {
-    return { due: true, days: null, message: 'لم تُنشئ أي نسخة احتياطية بعد. بياناتك محفوظة على هذا المتصفح فقط.' };
+    return { due: true, days: null, message: 'ما عملتش نسخة احتياطية لسه. بياناتك محفوظة على المتصفح ده بس.' };
   }
 
   const days = Math.floor((Date.now() - new Date(lastBackupAt).getTime()) / 86400000);

@@ -9,6 +9,8 @@ import { settings } from '../repositories/settings.js';
 import { formatAmount, formatInt } from '../utils/format.js';
 import { formatDate } from '../utils/dates.js';
 import { formatBase } from '../utils/units.js';
+import { createBackup, BACKUP_KIND } from '../services/backup.js';
+import { toastOk, toastError } from '../components/feedback.js';
 
 const TYPE_LABEL = {
   [MOVEMENT.IN]: 'استلام',
@@ -68,7 +70,24 @@ export async function render() {
       h('div', null,
         h('h2', { class: 'page__title', text: 'المخزن' }),
         h('p', { class: 'field__hint', text: 'استلام من المصنع، صرف للتاجر، ومرتجع — كل واحدة صفحة لوحدها.' })),
-      h('span')
+      h('button', {
+        class: 'btn btn--ghost',
+        attrs: { type: 'button', 'aria-label': 'صدّر نسخة احتياطية' },
+        on: {
+          click: async (event) => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            try {
+              const result = await createBackup({ kind: BACKUP_KIND.MANUAL, download: true });
+              toastOk(`تم تنزيل النسخة: ${result.fileName}`);
+            } catch (error) {
+              toastError(`تعذّر إنشاء النسخة: ${error.message}`);
+            } finally {
+              button.disabled = false;
+            }
+          },
+        },
+      }, icon('download'), h('span', { text: 'صدّر نسخة' }))
     ),
 
     /* الثلاث حركات */

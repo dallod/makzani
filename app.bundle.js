@@ -4048,7 +4048,7 @@
       if (backupReminder === 'off') return null;
 
       if (!lastBackupAt) {
-        return { due: true, days: null, message: 'لم تُنشئ أي نسخة احتياطية بعد. بياناتك محفوظة على هذا المتصفح فقط.' };
+        return { due: true, days: null, message: 'ما عملتش نسخة احتياطية لسه. بياناتك محفوظة على المتصفح ده بس.' };
       }
 
       const days = Math.floor((Date.now() - new Date(lastBackupAt).getTime()) / 86400000);
@@ -7382,6 +7382,8 @@
     const { formatAmount, formatInt } = __m("src/utils/format.js");
     const { formatDate } = __m("src/utils/dates.js");
     const { formatBase } = __m("src/utils/units.js");
+    const { createBackup, BACKUP_KIND } = __m("src/services/backup.js");
+    const { toastOk, toastError } = __m("src/components/feedback.js");
 
     const TYPE_LABEL = {
       [MOVEMENT.IN]: 'استلام',
@@ -7441,7 +7443,24 @@
           h('div', null,
             h('h2', { class: 'page__title', text: 'المخزن' }),
             h('p', { class: 'field__hint', text: 'استلام من المصنع، صرف للتاجر، ومرتجع — كل واحدة صفحة لوحدها.' })),
-          h('span')
+          h('button', {
+            class: 'btn btn--ghost',
+            attrs: { type: 'button', 'aria-label': 'صدّر نسخة احتياطية' },
+            on: {
+              click: async (event) => {
+                const button = event.currentTarget;
+                button.disabled = true;
+                try {
+                  const result = await createBackup({ kind: BACKUP_KIND.MANUAL, download: true });
+                  toastOk(`تم تنزيل النسخة: ${result.fileName}`);
+                } catch (error) {
+                  toastError(`تعذّر إنشاء النسخة: ${error.message}`);
+                } finally {
+                  button.disabled = false;
+                }
+              },
+            },
+          }, icon('download'), h('span', { text: 'صدّر نسخة' }))
         ),
 
         /* الثلاث حركات */
