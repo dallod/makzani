@@ -8,6 +8,7 @@ import { tx } from '../src/db/db.js';
 import { STORES } from '../src/db/schema.js';
 import { unitWord, boxWord, formatBase, conversionText } from '../src/utils/units.js';
 import { movementsReport, stockValueReport, idleProductsReport, stockAlertsReport } from '../src/services/reports.js';
+import { PRODUCT_FIELDS, PRODUCT_COLUMNS } from '../src/services/excel.js';
 
 describe('الوحدات — صيغة الجمع', () => {
   it('يعطي صيغة صحيحة للصندوق', () => {
@@ -163,5 +164,29 @@ describe('تقارير المخزن', () => {
     const report = await stockAlertsReport();
     assert.deepEqual(report.out.map((p) => p.code), ['OUT-1']);
     assert.deepEqual(report.low.map((p) => p.code), ['LOW-1']);
+  });
+});
+
+describe('ملف الأصناف Excel — تطابق التصدير والاستيراد', () => {
+  it('العناوين المصدَّرة هي نفسها التي يقرأها المستورد', () => {
+    const labels = PRODUCT_FIELDS.map((field) => field.label);
+    assert.deepEqual(PRODUCT_COLUMNS, labels);
+    assert.ok(labels.includes('الكود'));
+    assert.ok(labels.includes('اسم الصنف'));
+    assert.ok(labels.includes('سعر الصنف'));
+    assert.ok(labels.includes('عدد القطع في الصندوق'));
+  });
+
+  it('كل عمود معرّف مرة واحدة وبعرض مناسب', () => {
+    const keys = PRODUCT_FIELDS.map((field) => field.key);
+    assert.equal(new Set(keys).size, keys.length, 'مفاتيح مكررة');
+    assert.ok(PRODUCT_FIELDS.every((field) => Number.isFinite(field.width) && field.width > 0));
+  });
+
+  it('لا توجد أعمدة قديمة (SKU / سعر البيع / الضريبة) في العناوين', () => {
+    const labels = PRODUCT_FIELDS.map((field) => field.label);
+    assert.ok(!labels.includes('SKU'));
+    assert.ok(!labels.some((label) => label.includes('سعر البيع')));
+    assert.ok(!labels.some((label) => label.includes('الضريبة')));
   });
 });

@@ -11,7 +11,7 @@
  *  - الأصول: Cache First — الأصول مُصدَّرة مع الكاش، وأي تغيير يعني إصداراً جديداً.
  */
 
-const CACHE_VERSION = 'makzani-v2';
+const CACHE_VERSION = 'makzani-v3';
 const PRECACHE = `${CACHE_VERSION}-shell`;
 
 const SHELL_ASSETS = [

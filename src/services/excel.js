@@ -35,11 +35,34 @@ export async function exportRows(rows, { fileName, sheetName, columnWidths }) {
 /* المنتجات                                                            */
 /* ------------------------------------------------------------------ */
 
-export const PRODUCT_COLUMNS = [
-  'الكود', 'اسم الصنف', 'الباركود', 'الفئة', 'الوحدة',
-  'سعر الصنف', 'الضريبة %', 'الكمية', 'حد المخزون المنخفض',
-  'الوصف', 'نشط',
+/**
+ * أعمدة ملف الأصناف — مصدر واحد للتصدير والقالب والاستيراد.
+ * أي تعديل هنا يسري على الثلاثة معاً، فلا تختلف العناوين بين ملف خارج وملف داخل.
+ */
+export const PRODUCT_FIELDS = [
+  { key: 'code', label: 'الكود', width: 14 },
+  { key: 'name', label: 'اسم الصنف', width: 32 },
+  { key: 'barcode', label: 'الباركود', width: 16 },
+  { key: 'category', label: 'الفئة', width: 16 },
+  { key: 'unit', label: 'الوحدة', width: 10 },
+  { key: 'unitsPerBox', label: 'عدد القطع في الصندوق', width: 18 },
+  { key: 'price', label: 'سعر الصنف', width: 12 },
+  { key: 'quantity', label: 'الكمية', width: 10 },
+  { key: 'lowStock', label: 'حد المخزون المنخفض', width: 18 },
+  { key: 'description', label: 'الوصف', width: 30 },
+  { key: 'active', label: 'نشط', width: 8 },
 ];
+
+export const PRODUCT_COLUMNS = PRODUCT_FIELDS.map((field) => field.label);
+
+/** أسماء قديمة مقبولة عند الاستيراد (ملفات من إصدارات سابقة) */
+const LEGACY_HEADERS = {
+  code: ['SKU', 'كود الصنف'],
+  name: ['اسم المنتج'],
+  price: ['سعر الشراء', 'السعر'],
+  unitsPerBox: ['القطع في الصندوق'],
+  lowStock: ['حد المخزون'],
+};
 
 export async function exportProducts() {
   const [products, categories] = await Promise.all([listProducts(), categoryMap()]);
@@ -47,14 +70,13 @@ export async function exportProducts() {
   const rows = [PRODUCT_COLUMNS];
   for (const product of products) {
     rows.push([
-      product.sku,
+      product.code || product.sku || '',
       product.name,
       product.barcode || '',
       categories.get(product.categoryId)?.name || '',
       product.unit,
+      product.unitsPerBox ?? '',
       toMajor(product.costMinor),
-      toMajor(product.priceMinor),
-      bpToPercent(product.taxRateBp),
       product.quantity,
       product.lowStockThreshold,
       product.description || '',
@@ -63,9 +85,9 @@ export async function exportProducts() {
   }
 
   return exportRows(rows, {
-    fileName: exportFileName('المنتجات'),
-    sheetName: 'المنتجات',
-    columnWidths: [14, 32, 16, 16, 10, 12, 12, 10, 10, 16, 30, 8],
+    fileName: exportFileName('الأصناف'),
+    sheetName: 'الأصناف',
+    columnWidths: PRODUCT_FIELDS.map((field) => field.width),
   });
 }
 
@@ -74,12 +96,12 @@ export async function downloadProductTemplate() {
   const categories = await listCategories();
   const rows = [
     PRODUCT_COLUMNS,
-    ['SKU-2001', 'اسم المنتج هنا', '6281000000001', categories[0]?.name || 'مواد غذائية', 'عبوة', 10, 15, 15, 100, 10, 'وصف اختياري', 'نعم'],
+    ['SHY-250', 'شاي ناعم 250 جم', '6281000000001', categories[0]?.name || 'مواد غذائية', 'علبة', 24, 19, 100, 10, 'وصف اختياري', 'نعم'],
   ];
   return exportRows(rows, {
-    fileName: 'قالب-استيراد-المنتجات.xlsx',
-    sheetName: 'المنتجات',
-    columnWidths: [14, 32, 16, 16, 10, 12, 12, 10, 10, 16, 30, 8],
+    fileName: 'قالب-استيراد-الأصناف.xlsx',
+    sheetName: 'الأصناف',
+    columnWidths: PRODUCT_FIELDS.map((field) => field.width),
   });
 }
 
@@ -100,27 +122,24 @@ export async function parseProductsFile(file) {
   if (rows.length < 2) throw new Error('الملف لا يحتوي على بيانات بعد صف العناوين');
 
   const header = rows[0].map((cell) => String(cell ?? '').trim());
-  const columnIndex = (name) => header.findIndex((cell) => cell === name);
-
-  const idx = {
-    sku: columnIndex('SKU'),
-    name: columnIndex('اسم المنتج'),
-    barcode: columnIndex('الباركود'),
-    category: columnIndex('الفئة'),
-    unit: columnIndex('الوحدة'),
-    cost: columnIndex('سعر الشراء'),
-    tax: columnIndex('الضريبة %'),
-    quantity: columnIndex('الكمية'),
-    lowStock: columnIndex('حد المخزون المنخفض'),
-    description: columnIndex('الوصف'),
-    active: columnIndex('نشط'),
+  const columnIndex = (...names) => {
+    for (const name of names) {
+      const index = header.findIndex((cell) => cell === name);
+      if (index >= 0) return index;
+    }
+    return -1;
   };
 
-  const required = ['sku', 'name', 'category', 'unit', 'cost', 'price'];
-  const missing = required.filter((key) => idx[key] < 0);
+  const idx = {};
+  for (const field of PRODUCT_FIELDS) {
+    idx[field.key] = columnIndex(field.label, ...(LEGACY_HEADERS[field.key] || []));
+  }
+
+  const REQUIRED_FIELDS = ['code', 'name', 'category', 'unit', 'price'];
+  const missing = REQUIRED_FIELDS.filter((key) => idx[key] < 0);
   if (missing.length > 0) {
-    const labels = { code: 'الكود', name: 'اسم الصنف', category: 'الفئة', unit: 'الوحدة', cost: 'سعر الصنف' };
-    throw new Error(`أعمدة مفقودة في الملف: ${missing.map((key) => labels[key]).join('، ')}`);
+    const labelOf = (key) => PRODUCT_FIELDS.find((field) => field.key === key)?.label || key;
+    throw new Error(`أعمدة مفقودة في الملف: ${missing.map(labelOf).join('، ')}. نزّل القالب من شاشة الأصناف واملا الأعمدة المطلوبة.`);
   }
 
   const categories = await listCategories();
@@ -142,15 +161,15 @@ export async function parseProductsFile(file) {
     const existingCategory = categoryByName.get(categoryName);
 
     const result = validateProduct({
-      sku: cell(row, 'sku'),
+      code: cell(row, 'code'),
       name: cell(row, 'name'),
       barcode: cell(row, 'barcode'),
       // نمرّر معرّفاً مؤقتاً حتى يمر التحقق، ويُستبدل بالمعرّف الحقيقي عند الحفظ
       categoryId: existingCategory?.id || (categoryName ? `new:${categoryName}` : ''),
       unit: cell(row, 'unit'),
-      cost: cell(row, 'cost'),
+      cost: cell(row, 'price'),
       price: cell(row, 'price'),
-      taxRate: cell(row, 'tax') ?? defaultTax,
+      taxRate: defaultTax,
       quantity: cell(row, 'quantity') ?? 0,
       lowStockThreshold: cell(row, 'lowStock') ?? 0,
       description: cell(row, 'description'),
@@ -162,14 +181,18 @@ export async function parseProductsFile(file) {
       continue;
     }
 
-    if (seenSkus.has(result.value.sku)) {
-      invalid.push({ row: i + 1, errors: [`رمز SKU "${result.value.sku}" مكرر داخل الملف`], raw: row });
+    if (seenSkus.has(result.value.codeLower)) {
+      invalid.push({ row: i + 1, errors: [`الكود "${result.value.code}" مكرر داخل الملف`], raw: row });
       continue;
     }
-    seenSkus.add(result.value.sku);
+    seenSkus.add(result.value.codeLower);
+
+    // معامل الصندوق اختياري: رقم صحيح ≥ 2 أو لا شيء
+    const rawBox = Number(cell(row, 'unitsPerBox'));
+    const unitsPerBox = Number.isInteger(rawBox) && rawBox >= 2 ? rawBox : null;
 
     if (!existingCategory && categoryName) newCategories.add(categoryName);
-    valid.push({ ...result.value, categoryName, row: i + 1 });
+    valid.push({ ...result.value, unitsPerBox, categoryName, row: i + 1 });
   }
 
   return { valid, invalid, newCategories: [...newCategories], totalRows: rows.length - 1 };
@@ -200,7 +223,7 @@ export async function commitProductsImport(products, { mode = 'skip', createCate
   for (const product of products) {
     const category = categoryByName.get(product.categoryName);
     if (!category) {
-      result.failed.push({ row: product.row, sku: product.sku, error: `الفئة "${product.categoryName}" غير موجودة` });
+      result.failed.push({ row: product.row, sku: product.code, error: `الفئة "${product.categoryName}" غير موجودة` });
       continue;
     }
 
@@ -221,7 +244,7 @@ export async function commitProductsImport(products, { mode = 'skip', createCate
         result.created += 1;
       }
     } catch (error) {
-      result.failed.push({ row, sku: payload.sku, error: error.message });
+      result.failed.push({ row, sku: payload.code, error: error.message });
     }
   }
 

@@ -318,7 +318,7 @@ export async function render(context) {
     });
 
     const modeField = field({
-      label: 'الأصناف الموجودة مسبقاً (نفس SKU)',
+      label: 'الأصناف الموجودة مسبقاً (نفس الكود)',
       name: 'mode',
       value: 'skip',
       options: [
